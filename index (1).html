@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#006d77">
+<style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Resync Kalinga</title>
+<meta name="claude:search" content="Housekeeping app for a small hotel with a dashboard, room cards, floor filter and search. Staff tick each room's checklist, mark it Vacant or Occupied, assign a housekeeper, flag VIP arrivals and export a report.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: sticky teal header, one view at a time, bottom navigation, floating menu */
+:root{--bg:#f5f7fa;--card:#fff;--fg:#17272b;--mute:#55686e;--line:#dce4e7;--pri:#006d77;--on:#fff;--bar:#006d77;--ok:#2e7d32;--warn:#f9a825;--bad:#c62828;--info:#1565c0;--off:#37474f;--shadow:0 2px 10px rgba(10,50,60,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121212;--card:#1e1e1e;--fg:#f5f5f5;--mute:#aab4b6;--line:#343a3b;--pri:#2cb1bc;--on:#041a1c;--bar:#0c3d42;--ok:#66bb6a;--warn:#ffca28;--bad:#ef7070;--info:#64b5f6;--off:#b0bec5;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121212;--card:#1e1e1e;--fg:#f5f5f5;--mute:#aab4b6;--line:#343a3b;--pri:#2cb1bc;--on:#041a1c;--bar:#0c3d42;--ok:#66bb6a;--warn:#ffca28;--bad:#ef7070;--info:#64b5f6;--off:#b0bec5;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 Inter,system-ui,sans-serif;padding-bottom:170px}
+.wrap{max-width:600px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);color:#fff}
+header .wrap{padding-block:14px 12px;display:flex;flex-direction:column;gap:10px}
+header::after{content:"";display:block;height:6px;background:repeating-linear-gradient(135deg,#f9a825 0 6px,#c62828 6px 12px,#fff 12px 14px)}
+h1,h2,h3,.num,.big{font-family:"Space Grotesk",system-ui,sans-serif;margin:0}
+h1{font-size:24px;letter-spacing:.03em;text-transform:uppercase}
+h2{font-size:19px}h3{font-size:16px}
+header small{display:block;opacity:.85;font-size:13px}
+main{padding-block:16px;display:flex;flex-direction:column;gap:14px}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-weight:600}
+button:disabled,input:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+.note{font-size:13px;color:var(--mute);margin:0}
+.field{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);padding:0 12px}
+.chips{display:flex;gap:8px;overflow-x:auto}
+.chip{flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid rgba(255,255,255,.5);background:none;color:#fff}
+.chip[aria-pressed="true"]{background:#fff;color:#00525a}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{width:104px;height:104px;flex:none;border-radius:50%;background:conic-gradient(var(--pri) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring span{width:80px;height:80px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:700 22px "Space Grotesk",sans-serif}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{text-align:left;padding:12px 14px}
+.stat .big{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat:last-child:nth-child(odd){grid-column:1/-1}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--c)}
+.badge{display:inline-flex;align-items:center;font-size:12px;font-weight:600;border:1px solid var(--c);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.badge::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.room{display:block;width:100%;text-align:left;font-weight:400;transition:transform .2s}
+.room:hover{transform:translateY(-2px)}.room:active{transform:scale(.98)}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.num{font-size:24px;font-weight:700}
+.type{color:var(--mute);font-size:14px}
+.track{height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.track i{display:block;height:100%;width:0;background:var(--pri);transition:width .3s}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 12px}
+.vip{font-size:13px;font-weight:600;background:var(--warn);color:#201500;border-radius:8px;padding:5px 9px;margin-top:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--line);padding:4px;border-radius:12px}
+.seg button{min-height:46px;border:0;border-radius:9px;background:none}
+.seg [aria-checked="true"]{color:#fff}.seg .v[aria-checked="true"]{background:#2e7d32}.seg .o[aria-checked="true"]{background:#c62828}
+.btn{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 16px;width:100%}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--on)}
+.btn.bad{color:var(--bad);border-color:var(--bad)}
+label.item,label.opt{display:flex;gap:12px;align-items:center;min-height:52px;border-top:1px solid var(--line);cursor:pointer}
+label span{flex:1;min-width:0}
+input[type=checkbox]{width:26px;height:26px;flex:none;margin:0;accent-color:var(--pri);transition:transform .15s}
+input[type=checkbox]:active{transform:scale(.85)}
+.item input:checked~span:not(.ico){color:var(--mute);text-decoration:line-through}
+.ico{font-size:21px;width:28px;text-align:center;flex:none}
+em{font-style:normal;font-size:11px;font-weight:600;color:var(--bad);border:1px solid var(--bad);border-radius:5px;padding:1px 6px}
+.view{animation:in .2s ease}@keyframes in{from{transform:translateY(8px)}}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;min-height:62px;font-size:12px;color:var(--mute)}
+nav button span{display:block;font-size:21px}
+nav button[aria-current="page"]{color:var(--pri);box-shadow:inset 0 3px var(--pri)}
+.fab,.menu{position:fixed;z-index:7;right:calc(16px + env(safe-area-inset-right,0px))}
+.fab{bottom:calc(78px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--pri);color:var(--on);font-size:30px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.menu{bottom:calc(146px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;width:220px}
+.menu button{box-shadow:0 4px 14px rgba(0,0,0,.25);text-align:left}
+.toast{position:fixed;z-index:8;left:16px;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-width:568px;margin:0 auto}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair .btn{padding:6px 8px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);width:min(340px,calc(100% - 32px));padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog .stats{margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1 id="title">Resync Kalinga</h1><small id="sub">Housekeeping dashboard</small></div>
+  <div id="tools" hidden style="display:flex;flex-direction:column;gap:10px">
+    <input class="field" id="search" type="search" placeholder="🔍 Search room number or type" aria-label="Search rooms">
+    <div class="chips" id="floors"></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <p class="note" id="note" role="status">Loading saved rooms…</p>
+  <section id="home" class="view">
+    <div class="card hero"><div class="ring" id="ring" style="--p:0"><span id="pct">0%</span></div><div><h2>Today's progress</h2><p class="note" id="total"></p></div></div>
+    <div class="stats" id="stats"></div>
+    <h2>VIP arrivals</h2><div id="arrivals" style="display:flex;flex-direction:column;gap:10px"></div>
+  </section>
+  <section id="rooms" class="view" hidden><div id="cards" style="display:flex;flex-direction:column;gap:12px"></div><p class="note" id="none" hidden>No room matches. Clear the search or choose All.</p><div id="exportRooms"></div></section>
+  <section id="room" class="view" hidden></section>
+  <section id="reports" class="view" hidden><h2>Room report</h2><div id="report" style="display:flex;flex-direction:column;gap:10px"></div><div id="export"></div></section>
+  <section id="setup" class="view" hidden><h2>Settings</h2>
+    <div class="card"><label class="opt" style="border:0"><span>Dark mode (this phone)</span><input type="checkbox" id="dark"></label></div>
+    <button class="btn" id="clearAll">Clear all checklists</button>
+    <button class="btn bad" id="resetAll">Reset property</button>
+    <p class="note">Clear all checklists removes ticks and times. Reset property also sets every room to Vacant and removes housekeepers, VIP flags and Out of order.</p>
+  </section>
+</main>
+
+<div class="menu" id="menu" hidden>
+  <button class="btn" data-act="clear">🧹 Clear all checklists</button>
+  <button class="btn" data-act="reset">♻️ Reset property</button>
+  <button class="btn" data-act="pdf">📄 Export PDF report</button>
+  <button class="btn" data-act="xlsx">📊 Export Excel report</button>
+  <button class="btn" data-act="dark">🌙 Dark mode</button>
+  <button class="btn" data-act="setup">⚙️ Settings</button>
+</div>
+<button class="fab" id="fab" aria-label="Quick actions" aria-expanded="false">+</button>
+<nav><div class="wrap">
+  <button data-go="home"><span>🏠</span>Dashboard</button><button data-go="rooms"><span>🛏️</span>Rooms</button><button data-go="reports"><span>📋</span>Reports</button><button data-go="setup"><span>⚙️</span>Settings</button>
+</div></nav>
+<dialog id="ask"><p id="askText" style="margin:0"></p><div class="stats"><button class="btn" id="no">Cancel</button><button class="btn pri" id="yes">Yes, clear</button></div></dialog>
+<datalist id="staff"></datalist>
+<div class="toast card" id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const FLOORS=["Ground floor","First floor","Second floor"];
+const ROOMS={101:["Deluxe Atelier",0],102:["Standard Gallery",0],103:["Standard Craftsman",0],201:["Deluxe Atelier",1],202:["Standard Gallery",1],203:["Standard Craftsman",1],301:["Loom Suite",2]};
+const IDS=Object.keys(ROOMS);
+// number: [icon, name, critical]
+const I={1:["👃","Smell",1],2:["🔑","Door and lock",1],3:["💡","Lighting"],4:["🧥","Hangers: 2 present"],5:["🪞","Room standing mirror clean"],6:["🖼️","Furniture & artworks"],7:["🧱","Walls and natural surfaces"],8:["🌀","Ceiling & fan clean"],9:["☕","TCMF: clean & all items present"],10:["💧","Drinking water",1],11:["🧊","Fridge: working & clean"],12:["🛏️","Bed linen",1],13:["🔦","Under bed and pillows",1],14:["🎭","Curtains: working & clean"],15:["🪟","Room windows and screens: working & clean"],16:["🪑","Balcony: 2 chairs, ash tray, clean"],17:["🚽","Toilet",1],18:["🚿","Shower and basin",1],19:["♨️","Hot water & water pressure"],20:["🪞","Mirror and fittings"],21:["🧴","Bathroom amenities"],22:["🧺","Towels & toilet linen",1],23:["💨","Exhaust: working & clean"],24:["🪟","Bathroom windows and screens: working & clean"],25:["🚪","Bathroom floor (check from the doorway as you leave)",1],26:["🗑️","Bins: present & clean (room + bathroom)"],27:["🐜","Pests: kettle, glasses, room and bathroom",1],28:["🎁","Welcome gift",1],29:["🧹","Floors and mat"],30:["❄️","Temperature: fan & AC cooling",1]};
+const GROUPS=[["Entry and comfort",[1,2,3,30]],["Bedroom",[12,13,4,5,6,7,8,14,15]],["Amenities",[9,10,11,28]],["Bathroom",[17,18,19,20,21,22,23,24,25]],["Final checks",[16,26,27,29]]];
+const ST={dirty:["Dirty","--bad"],cleaning:["Cleaning","--warn"],inspect:["Inspection pending","--info"],ready:["Ready","--ok"],ooo:["Out of order","--off"]};
+const TOTAL=30,KEY="resync-kalinga";
+
+const blank=()=>({status:"vacant",c:{},t:{},who:"",start:0,end:0,ready:false,ooo:false,vip:false,at:"",upd:0});
+const merge=(a,b)=>b?{...a,...b,c:{...a.c,...b.c},t:{...a.t,...b.t}}:a;
+const base={},pending={},flight={},busy={},exists={};
+let db=null,downloads=null,ready=false,current=null,floor=-1,parts=null;
+IDS.forEach(r=>base[r]=blank());
+const view=r=>merge(merge(base[r],flight[r]),pending[r]);
+const done=d=>Object.keys(I).filter(n=>d.c[n]).length;
+const state=d=>d.ooo?"ooo":done(d)===TOTAL?(d.ready?"ready":"inspect"):done(d)?"cleaning":"dirty";
+const time=t=>t?new Date(t).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"";
+const mins=d=>d.start&&d.end?Math.max(1,Math.round((d.end-d.start)/60000))+" min":"";
+function left(d){
+  if(!d.at)return "Check-in time not set";
+  const [h,m]=d.at.split(":").map(Number),t=new Date();t.setHours(h,m,0,0);
+  const n=Math.round((t-Date.now())/60000);
+  const span=x=>x<60?x+" min":Math.floor(x/60)+" h "+x%60+" min";
+  return `Check-in ${time(+t)} · `+(state(d)==="ready"?"room is ready":n>=0?span(n)+" left":span(-n)+" overdue");
+}
+const badge=(node,s)=>{node.className="badge";node.textContent=ST[s][0];node.style.setProperty("--c",`var(${ST[s][1]})`)};
+
+function roomCard(r){
+  const b=el("button","card room"),top=el("div","line"),tag=el("span"),occ=el("div","meta"),track=el("div","track"),fill=el("i"),meta=el("div","meta"),vip=el("div","vip");
+  top.append(el("span","num","Room "+r),tag);track.append(fill);
+  b.append(top,el("div","type",ROOMS[r][0]+" · "+FLOORS[ROOMS[r][1]]),track,meta,vip);
+  b.onclick=()=>go("room-"+r);
+  b.update=()=>{
+    const d=view(r),p=Math.round(done(d)/TOTAL*100);badge(tag,state(d));fill.style.width=p+"%";
+    meta.replaceChildren(...[(d.status==="occupied"?"🔴 Occupied":"🟢 Vacant"),p+"% completed",d.who&&"👤 "+d.who,d.upd&&"Updated "+time(d.upd)].filter(Boolean).map(t=>el("span","",t)));
+    vip.hidden=!d.vip;vip.textContent="⭐ VIP arrival · "+left(d);
+  };
+  return b;
+}
+const cards={};IDS.forEach(r=>$("cards").append(cards[r]=roomCard(r)));
+
+["All",...FLOORS.map(f=>f.replace(" floor",""))].forEach((name,i)=>{
+  const b=el("button","chip",name);b.setAttribute("aria-pressed",i===0);
+  b.onclick=()=>{floor=i-1;[...$("floors").children].forEach(x=>x.setAttribute("aria-pressed",x===b));render()};
+  $("floors").append(b);
+});
+$("search").oninput=()=>render();
+
+function buildRoom(r){
+  const s=$("room");s.replaceChildren();parts={boxes:[]};
+  const back=el("button","btn","← All rooms");back.onclick=()=>go("rooms");
+  const head=el("div","card"),top=el("div","line");parts.tag=el("span");
+  top.append(el("h2","",ROOMS[r][0]),parts.tag);
+  const track=el("div","track");parts.fill=el("i");track.append(parts.fill);parts.count=el("div","meta");
+  head.append(top,el("div","type",FLOORS[ROOMS[r][1]]),track,parts.count);
+  const seg=el("div","seg");seg.setAttribute("role","radiogroup");seg.setAttribute("aria-label","Occupancy");
+  for(const [k,c,t] of [["vacant","v","Vacant"],["occupied","o","Occupied"]]){
+    const b=el("button",c,t);b.setAttribute("role","radio");b.onclick=()=>change(r,{status:k});seg.append(b);parts[c]=b;
+  }
+  const info=el("div","card");
+  const who=el("input","field");who.id="who";who.maxLength=40;who.placeholder="Housekeeper name";who.setAttribute("list","staff");who.onchange=()=>change(r,{who:who.value.trim()});parts.who=who;
+  const l=el("label","note","👤 Assigned to");l.htmlFor="who";
+  const opt=(text,key)=>{const w=el("label","opt"),c=el("input");c.type="checkbox";c.id=key;c.onchange=()=>change(r,{[key]:c.checked});w.append(el("span","",text),c);parts[key]=c;return w};
+  const at=el("input","field");at.type="time";at.id="at";at.setAttribute("aria-label","Check-in time");at.onchange=()=>change(r,{at:at.value});parts.at=at;
+  parts.left=el("p","note");
+  info.append(l,who,opt("⭐ VIP arrival","vip"),at,parts.left,opt("⚫ Out of order","ooo"));
+  s.append(back,head,seg,info);
+  for(const [name,nums] of GROUPS){
+    const card=el("div","card");card.append(el("h3","",name));
+    for(const n of nums){
+      const [ico,text,crit]=I[n],w=el("label","item"),c=el("input");c.type="checkbox";c.id="c"+n;c.dataset.i=n;
+      c.onchange=()=>change(r,{c:{[n]:c.checked}});
+      w.append(c,el("span","ico",ico),el("span","",text));if(crit)w.append(el("em","","Critical"));
+      card.append(w);parts.boxes.push(c);
+    }
+    s.append(card);
+  }
+  parts.readyBtn=el("button","btn pri");parts.readyBtn.onclick=()=>change(r,{ready:!view(r).ready});
+  const clear=el("button","btn bad","Clear this checklist");clear.onclick=()=>confirmBox(`Clear the checklist for room ${r}? Export its report first if you need it.`,()=>change(r,{c:allOff()}));
+  const ex=exportPair(r);
+  s.append(parts.readyBtn,ex,clear,el("p","note","Changes save automatically."));
+}
+function updateRoom(r){
+  const d=view(r),n=done(d),set=(input,v)=>{if(document.activeElement!==input)input.value=v};
+  badge(parts.tag,state(d));parts.fill.style.width=n/TOTAL*100+"%";
+  const crit=Object.keys(I).filter(k=>I[k][2]&&!d.c[k]).length;
+  parts.count.replaceChildren(...[`${n} of ${TOTAL} done`,crit?`${crit} critical left`:"All critical done",d.start&&"Started "+time(d.start),d.end&&"Finished "+time(d.end),mins(d)&&"Took "+mins(d)].filter(Boolean).map(t=>el("span","",t)));
+  parts.v.setAttribute("aria-checked",d.status!=="occupied");parts.o.setAttribute("aria-checked",d.status==="occupied");
+  set(parts.who,d.who);set(parts.at,d.at);parts.vip.checked=d.vip;parts.ooo.checked=d.ooo;
+  parts.left.hidden=!d.vip;parts.left.textContent=left(d);
+  parts.boxes.forEach(c=>c.checked=!!d.c[c.dataset.i]);
+  parts.readyBtn.textContent=d.ready?"Undo Ready":n===TOTAL?"Inspected: mark Ready":"Tick all items to mark Ready";
+  $("room").querySelectorAll("input,button").forEach(x=>x.disabled=!ready);
+  $("room").firstChild.disabled=false;
+  parts.readyBtn.disabled=!ready||n<TOTAL||d.ooo;
+}
+
+function render(){
+  const all=IDS.map(r=>[r,view(r)]),count=f=>all.filter(([,d])=>f(d)).length;
+  const ticks=all.reduce((a,[,d])=>a+done(d),0),p=Math.floor(ticks/(TOTAL*IDS.length)*100);
+  $("ring").style.setProperty("--p",p);$("pct").textContent=p+"%";
+  $("total").textContent=`${IDS.length} rooms · ${count(d=>state(d)==="ready")} ready`;
+  $("stats").replaceChildren(...[["Vacant","--ok",count(d=>d.status!=="occupied")],["Occupied","--bad",count(d=>d.status==="occupied")],...Object.entries(ST).map(([k,[n,c]])=>[n,c,count(d=>state(d)===k)])].map(([name,c,n])=>{
+    const t=el("div","card stat"),label=el("span","note"),dot=el("i","dot");dot.style.setProperty("--c",`var(${c})`);label.append(dot,name);t.append(el("span","big",n),label);return t}));
+  const vips=all.filter(([,d])=>d.vip).sort((a,b)=>(a[1].at||"99").localeCompare(b[1].at||"99"));
+  $("arrivals").replaceChildren(...(vips.length?vips.map(([r,d])=>{const b=el("button","card room");b.append(el("h3","","⭐ Room "+r+" · "+ROOMS[r][0]),el("div","meta",left(d)));b.onclick=()=>go("room-"+r);return b}):[el("p","note","None yet. Open a room and tick VIP arrival to pin it here.")]));
+  const q=$("search").value.trim().toLowerCase();let shown=0;
+  all.forEach(([r])=>{const c=cards[r];c.update();c.hidden=!((floor<0||ROOMS[r][1]===floor)&&(r+" "+ROOMS[r][0]).toLowerCase().includes(q));if(!c.hidden)shown++});
+  $("none").hidden=shown>0;
+  $("report").replaceChildren(...all.map(([r,d])=>{const c=el("div","card"),top=el("div","line"),tag=el("span");badge(tag,state(d));top.append(el("h3","","Room "+r),tag);
+    c.append(top,el("div","meta",[d.status==="occupied"?"Occupied":"Vacant",done(d)+"/"+TOTAL,d.who||"Unassigned",d.start&&"Start "+time(d.start),d.end&&"End "+time(d.end),mins(d)].filter(Boolean).join(" · ")));const x=exportPair(r);x.style.marginTop="10px";c.append(x);return c}));
+  $("staff").replaceChildren(...[...new Set(all.map(([,d])=>d.who).filter(Boolean))].map(n=>{const o=el("option");o.value=n;return o}));
+  ["clearAll","resetAll"].forEach(id=>$(id).disabled=!ready);
+  if(current)updateRoom(current);
+}
+
+function go(h){location.hash=h}
+function route(){
+  const h=location.hash.slice(1),m=h.match(/^room-(\d+)$/),r=m&&ROOMS[m[1]]?m[1]:null;
+  const page=r?"room":["rooms","reports","setup"].includes(h)?h:"home";
+  current=r;if(r)buildRoom(r);
+  ["home","rooms","room","reports","setup"].forEach(id=>$(id).hidden=id!==page);
+  $("tools").hidden=page!=="rooms";$("tools").style.display=page==="rooms"?"flex":"none";
+  $("title").textContent=r?"Room "+r:"Resync Kalinga";
+  $("sub").textContent={home:"Housekeeping dashboard",rooms:"Rooms",room:"Housekeeping checklist",reports:"Reports",setup:"Settings"}[page];
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===(r?"rooms":page)?"page":"false"));
+  $("fab").hidden=!!r;menu(false);render();scrollTo(0,0);
+}
+addEventListener("hashchange",route);
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+function menu(open){$("menu").hidden=!open;$("fab").setAttribute("aria-expanded",open)}
+$("fab").onclick=()=>menu($("menu").hidden);
+let onYes;
+function confirmBox(text,fn){$("askText").textContent=text;onYes=fn;$("ask").showModal()}
+$("yes").onclick=()=>{$("ask").close();onYes()};$("no").onclick=()=>$("ask").close();
+const allOff=()=>Object.fromEntries(Object.keys(I).map(n=>[n,false]));
+function clearAll(){if(ready)confirmBox("Export today's report first. Clear every room's checklist and times?",()=>IDS.forEach(r=>change(r,{c:allOff()})))}
+function resetAll(){if(ready)confirmBox("Export today's report first. Reset the whole property? All rooms become Vacant, with no ticks, housekeepers or VIP flags.",()=>IDS.forEach(r=>change(r,{c:allOff(),status:"vacant",who:"",vip:false,at:"",ooo:false})))}
+$("clearAll").onclick=clearAll;$("resetAll").onclick=resetAll;
+
+function theme(dark){document.documentElement.dataset.theme=dark?"dark":"light";$("dark").checked=dark;try{localStorage.setItem(KEY+"-theme",dark?"dark":"light")}catch{}}
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches};
+let saved;try{saved=localStorage.getItem(KEY+"-theme")}catch{}
+if(saved)theme(saved==="dark");else $("dark").checked=isDark();
+$("dark").onchange=()=>theme($("dark").checked);
+
+const HEAD=["Room","Type","Floor","Occupancy","Status","Done","Pending","Critical pending","Housekeeper","Started","Finished","Duration","VIP check-in"];
+const ITEMHEAD=["No.","Section","Item","Critical","Result","Ticked at"];
+const clean=t=>String(t).replace(/[\u202f\u00a0]/g," ");
+function summaryRow(r){
+  const d=view(r),missed=Object.keys(I).filter(n=>I[n][2]&&!d.c[n]).length;
+  return [+r,ROOMS[r][0],FLOORS[ROOMS[r][1]],d.status==="occupied"?"Occupied":"Vacant",ST[state(d)][0],done(d),TOTAL-done(d),missed,d.who||"-",clean(time(d.start)||"-"),clean(time(d.end)||"-"),mins(d)||"-",d.vip?d.at||"Yes":"-"];
+}
+function itemRows(r){
+  const d=view(r);
+  return GROUPS.flatMap(([g,nums])=>nums.map(n=>[n,g,I[n][1],I[n][2]?"Yes":"No",d.c[n]?"Done":"NOT DONE",d.c[n]?clean(time(d.t[n])||"-"):"-"])).sort((a,b)=>a[0]-b[0]);
+}
+// Single-room report: same columns as the housekeeping check-in/check-out sheet
+const FORM=["Item #","Item","Critical (1 = yes, 0 = no)","Checked (1 = yes, 0 = no)"];
+const formRows=r=>{const d=view(r);return Object.keys(I).map(n=>[+n,I[n][1],I[n][2]?1:0,d.c[n]?1:0])};
+const formTitle=r=>`Room ${r} - ${ROOMS[r][0]} - ${new Date().toLocaleDateString("en-IN")}`;
+function formPdf(r){
+  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+  doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(formTitle(r),12,14);
+  doc.autoTable({theme:"grid",startY:19,margin:{left:12,right:12},head:[FORM],body:formRows(r),
+    styles:{fontSize:10,cellPadding:1.5,textColor:0,lineColor:[190,190,190],lineWidth:.2},
+    headStyles:{fillColor:255,textColor:0,fontStyle:"bold",lineColor:[190,190,190],lineWidth:.2},
+    columnStyles:{0:{cellWidth:18,halign:"right"},1:{cellWidth:96},2:{cellWidth:36,halign:"right"},3:{cellWidth:36,halign:"right"}}});
+  return doc.output("arraybuffer");
+}
+async function formXlsx(r){
+  const wb=new window.ExcelJS.Workbook(),ws=wb.addWorksheet("Room "+r,{views:[{state:"frozen",ySplit:2}],pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:1}});
+  ws.addRow([formTitle(r)]);ws.mergeCells("A1:D1");ws.getCell("A1").font={bold:true,size:13};
+  ws.addRow(FORM);formRows(r).forEach(x=>ws.addRow(x));
+  [9,58,25,26].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const side={style:"thin",color:{argb:"FFBFBFBF"}};
+  ws.eachRow((row,n)=>{if(n>1)row.eachCell((c,col)=>{c.border={top:side,left:side,bottom:side,right:side};c.alignment={vertical:"middle",wrapText:true,horizontal:col===2?"left":n===2?"left":"right"};if(n===2)c.font={bold:true}})});
+  return wb.xlsx.writeBuffer();
+}
+function makePdf(ids){
+  if(ids.length===1)return formPdf(ids[0]);
+  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),teal=[0,109,119],stamp=clean(new Date().toLocaleString("en-IN"));
+  const title=text=>{doc.setFont("helvetica","bold");doc.setFontSize(15);doc.setTextColor(...teal);doc.text(text,12,15);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(80);doc.text("Exported "+stamp,12,21)};
+  const table=(o)=>doc.autoTable({theme:"grid",margin:{left:12,right:12},headStyles:{fillColor:teal},styles:{fontSize:8.5,cellPadding:1.3},...o});
+  if(ids.length>1){
+    title("Resync Kalinga - Housekeeping summary");
+    const pick=[0,1,4,3,5,7,8,9,10];
+    table({startY:26,head:[pick.map(i=>HEAD[i])],body:ids.map(r=>{const x=summaryRow(r);return pick.map(i=>x[i])}),styles:{fontSize:8,cellPadding:1.6}});
+  }
+  ids.forEach((r,i)=>{
+    if(ids.length>1||i)doc.addPage();
+    const x=summaryRow(r);
+    title(`Room ${r} - ${ROOMS[r][0]} (${FLOORS[ROOMS[r][1]]})`);
+    doc.setTextColor(30);
+    doc.text(`${x[3]} | ${x[4]} | ${x[5]} of ${TOTAL} done | Critical pending: ${x[7]}`,12,27);
+    doc.text(`Housekeeper: ${x[8]} | Started: ${x[9]} | Finished: ${x[10]} | Duration: ${x[11]} | VIP check-in: ${x[12]}`,12,32);
+    table({startY:36,head:[ITEMHEAD],body:itemRows(r),columnStyles:{2:{cellWidth:76}},
+      didParseCell:h=>{if(h.section==="body"&&h.column.index===4){const ok=h.cell.raw==="Done";h.cell.styles.textColor=ok?[46,125,50]:[198,40,40];h.cell.styles.fontStyle="bold"}}});
+  });
+  return doc.output("arraybuffer");
+}
+async function makeXlsx(ids){
+  if(ids.length===1)return formXlsx(ids[0]);
+  const wb=new window.ExcelJS.Workbook();
+  const sheet=(name,head,rows,widths)=>{
+    const ws=wb.addWorksheet(name,{views:[{state:"frozen",ySplit:1}],pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    ws.addRow(head);rows.forEach(x=>ws.addRow(x));
+    widths.forEach((w,i)=>ws.getColumn(i+1).width=w);
+    ws.eachRow((row,n)=>row.eachCell(c=>{
+      c.border={top:{style:"thin"},left:{style:"thin"},bottom:{style:"thin"},right:{style:"thin"}};
+      c.alignment={vertical:"middle",horizontal:"left",wrapText:true};
+      if(n===1){c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF006D77"}}}
+      else if(c.value==="NOT DONE")c.font={bold:true,color:{argb:"FFC62828"}};
+    }));
+    ws.autoFilter={from:{row:1,column:1},to:{row:1,column:head.length}};
+  };
+  sheet("Summary",HEAD,ids.map(summaryRow),[8,20,14,12,18,7,9,10,16,11,11,10,13]);
+  ids.forEach(r=>sheet("Room "+r,ITEMHEAD,itemRows(r),[6,20,50,9,12,12]));
+  return wb.xlsx.writeBuffer();
+}
+let toastTimer;
+function toast(text){const t=$("toast");t.textContent=text;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,5000)}
+async function exportReport(room,type){
+  if(!ready)return toast("Rooms are still loading. Try again in a moment.");
+  if(!downloads)return toast("Files can't be saved here. Open the app in Chrome, signed in.");
+  if(type==="pdf"?!window.jspdf:!window.ExcelJS)return toast("The export tool didn't load. Check your internet and reopen the page.");
+  try{
+    const ids=room?[room]:IDS,data=type==="pdf"?makePdf(ids):await makeXlsx(ids);
+    await downloads.save({filename:"resync-kalinga-"+(room?"room-"+room:"all-rooms")+"-"+new Date().toLocaleDateString("en-CA")+"."+type,data});
+  }catch(e){toast(e?.code==="host_unavailable"?"This app can't save files. Open the page in Chrome.":"The report wasn't exported. Tap the button to try again.")}
+}
+function exportPair(room){
+  const w=el("div","pair"),who=room?"Room "+room:"All rooms";
+  for(const [type,label] of [["pdf","PDF"],["xlsx","Excel"]]){const b=el("button","btn"+(room?"":" pri"),"📤 "+who+" "+label);b.onclick=()=>exportReport(room,type);w.append(b)}
+  return w;
+}
+$("export").append(exportPair());$("exportRooms").append(exportPair());
+$("menu").onclick=e=>{const a=e.target.closest("button")?.dataset.act;if(!a)return;menu(false);
+  ({clear:clearAll,reset:resetAll,pdf:()=>exportReport(null,"pdf"),xlsx:()=>exportReport(null,"xlsx"),dark:()=>theme(!isDark()),setup:()=>go("setup")})[a]()};
+
+function change(r,p){
+  const now=Date.now(),before=view(r);
+  p={...p,upd:now};
+  if(p.c){
+    const n=done(merge(before,p));
+    p.t=Object.fromEntries(Object.entries(p.c).map(([k,v])=>[k,v?(before.c[k]&&before.t[k])||(before.c[k]?0:now):0]));
+    p.start=n?before.start||now:0;
+    p.end=n===TOTAL?before.end||now:0;
+    if(n<TOTAL)p.ready=false;
+  }
+  if(p.ooo)p.ready=false;
+  if(!db){
+    base[r]=merge(base[r],p);
+    try{localStorage.setItem(KEY,JSON.stringify(base))}catch{$("note").textContent="This browser can't save. Changes will be lost when you close the page."}
+    return render();
+  }
+  pending[r]={...pending[r],...p,c:{...pending[r]?.c,...p.c},t:{...pending[r]?.t,...p.t}};
+  render();send(r);
+}
+async function send(r){
+  if(busy[r])return;busy[r]=true;
+  while(pending[r]){
+    const p=pending[r];delete pending[r];flight[r]=p;
+    try{
+      if(exists[r])await db.doc("rooms/"+r).update(p);
+      else await db.doc("rooms/"+r).set(merge(base[r],p));
+      exists[r]=true;base[r]=merge(base[r],p);$("note").textContent="✓ Saved";
+    }catch{$("note").textContent=`Room ${r} did not save. Check your internet or your access, then tap again.`}
+    delete flight[r];render();
+  }
+  busy[r]=false;
+}
+route();
+setInterval(render,30000);
+(async()=>{
+  downloads={save:async({filename,data})=>{
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith(".pdf")?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }};
+})();
+(async()=>{
+  if(!db){
+    try{const s=JSON.parse(localStorage.getItem(KEY));IDS.forEach(r=>base[r]=merge(blank(),s?.[r]))}catch{}
+    ready=true;$("note").textContent="Saved on this phone only.";return render();
+  }
+  const slow=setTimeout(()=>$("note").textContent="Can't reach the saved rooms yet. Check your internet.",10000);
+  db.collection("rooms").onSnapshot(q=>{
+    IDS.forEach(r=>{base[r]=blank();exists[r]=false});
+    q.docs.forEach(d=>{if(base[d.id]){base[d.id]=merge(blank(),d.data());exists[d.id]=true}});
+    if(!q.metadata.fromCache){clearTimeout(slow);if(!ready){ready=true;$("note").textContent="✓ Connected. Changes save automatically."}}
+    render();
+  },()=>{clearTimeout(slow);ready=false;$("note").textContent="Saved rooms are unavailable. Close and reopen the page.";render()});
+})();
+</script>
+</body>
+</html>
